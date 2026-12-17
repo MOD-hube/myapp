@@ -1,4 +1,4 @@
-package com.myapps.modcodei84sv;
+package com.mod.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -29,8 +29,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.parseColor("#ffffff"));
-        getWindow().setNavigationBarColor(Color.parseColor("#ffffff"));
+        getWindow().setStatusBarColor(Color.parseColor("#5d0d18"));
+        getWindow().setNavigationBarColor(Color.parseColor("#5d0d18"));
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#fff9eb"));
