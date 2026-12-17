@@ -1,4 +1,4 @@
-package com.mod.myapp;
+package com.myapps.littlefrontierc6cwo;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -29,8 +29,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.parseColor("#5d0d18"));
         getWindow().setNavigationBarColor(Color.parseColor("#5d0d18"));
+        applyImmersive();
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#fff9eb"));
@@ -42,7 +45,9 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -102,7 +107,28 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.setLongClickable(false);
+        web.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) { return true; }
+        });
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void applyImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyImmersive();
     }
 
     @Override
