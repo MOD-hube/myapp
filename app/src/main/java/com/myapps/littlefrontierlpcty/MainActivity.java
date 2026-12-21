@@ -1,4 +1,4 @@
-package com.myapps.littlefrontierc6cwo;
+package com.myapps.littlefrontierlpcty;
 
 import android.app.Activity;
 import android.content.Intent;
