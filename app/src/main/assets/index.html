@@ -72,8 +72,8 @@ svg{display:block}input,textarea{font-family:inherit}
 .ed-btn{width:30px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--muted);transition:all .12s;background:transparent}
 .ed-btn:hover{background:rgba(255,242,186,.1);color:var(--butter)}
 .ed-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ed-body{height:calc(100% - 36px)}
-#mainEditor{width:100%;height:100%;background:var(--midnight-2);color:var(--butter);border:0;outline:0;padding:12px 16px;font-family:var(--mono);font-size:13px;line-height:1.6;resize:none;tab-size:2;white-space:pre;overflow:auto}
+.ed-body{height:calc(100% - 70px)}
+#mainEditor{width:100%;height:100%;background:var(--midnight-2);color:var(--butter);border:0;outline:0;padding:12px var(--ed-pr,16px) 12px 16px;font-family:var(--mono);font-size:var(--ed-fs,13px);line-height:1.6;resize:none;tab-size:2;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
 #mainEditor:focus{background:#0c2e50}
 #mainEditor::selection{background:rgba(255,242,186,.25)}
 .h-res{height:5px;cursor:row-resize;background:var(--midnight-3);flex-shrink:0;position:relative;transition:background .15s;display:none}
@@ -364,13 +364,21 @@ body.live .ws{position:fixed;inset:54px 0 0 0;z-index:50}
 /* ── تلوين نتائج البحث داخل المحرر ── */
 .ed-body{position:relative;overflow:hidden}
 #edHL{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-#edHLin{margin:0;padding:12px 16px;font-family:var(--mono);font-size:13px;line-height:1.6;white-space:pre;color:transparent;tab-size:2;will-change:transform}
+#edHLin{margin:0;padding:12px var(--ed-pr,16px) 12px 16px;font-family:var(--mono);font-size:var(--ed-fs,13px);line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;box-sizing:border-box;color:transparent;tab-size:2;will-change:transform}
 #edHLin mark{color:transparent;background:rgba(255,214,10,.45);border-radius:3px;box-shadow:0 0 0 1px rgba(255,214,10,.8)}
 #edHLin mark.part{background:rgba(64,196,255,.4);box-shadow:0 0 0 1px rgba(64,196,255,.85)}
 #edHLin mark.cur{background:rgba(255,120,30,.75);box-shadow:0 0 0 2px #ff7a1e}
 #mainEditor{position:relative;z-index:1;background:transparent!important}
 .ed-body{background:var(--midnight-2)}
 .ed-body:focus-within{background:#0c2e50}
+.ed-foot{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--midnight);border-top:1px solid rgba(255,242,186,.14);direction:ltr}
+.ef-ico{font-size:13px;flex-shrink:0}
+.ef-name{flex:1;min-width:0;height:24px;background:rgba(255,242,186,.08);border:1.5px solid rgba(255,242,186,.22);border-radius:7px;color:var(--butter);font-family:var(--mono);font-size:12px;font-weight:700;padding:0 8px;outline:0}
+.ef-name:focus{border-color:var(--butter);background:var(--midnight-2)}
+.ef-ext{font-family:var(--mono);font-size:11px;font-weight:800;color:rgba(255,242,186,.6);flex-shrink:0}
+.ef-zoom{display:flex;gap:3px;flex-shrink:0;margin-left:4px}
+.ef-zoom button{min-width:30px;height:24px;padding:0 7px;border-radius:6px;background:rgba(255,242,186,.1);border:1px solid rgba(255,242,186,.2);color:var(--butter);font-family:var(--mono);font-size:11px;font-weight:800}
+.ef-zoom button:active{background:var(--butter);color:var(--midnight)}
 .ed-count{font-family:var(--mono);font-size:11px;font-weight:800;color:var(--butter);min-width:54px;text-align:center}
 </style>
 <script type="module">
@@ -506,6 +514,12 @@ window.dispatchEvent(new Event('fb-ready'));
       </div>
     </div>
     <div class="ed-body"><div id="edHL"><pre id="edHLin"></pre></div><textarea id="mainEditor" spellcheck="false" dir="ltr"></textarea></div>
+    <div class="ed-foot">
+      <span class="ef-ico">📄</span>
+      <input id="fileNameInp" class="ef-name" type="text" dir="auto" maxlength="60" placeholder="اسم الملف" autocomplete="off" autocapitalize="off" spellcheck="false" title="اضغط لتغيير اسم الملف قبل التحميل">
+      <span class="ef-ext">.html</span>
+      <div class="ef-zoom"><button id="fsMinus" title="تصغير النص">A−</button><button id="fsVal" title="إعادة الحجم الافتراضي">100%</button><button id="fsPlus" title="تكبير النص">A+</button></div>
+    </div>
   </div>
   <div class="h-res" id="hRes"></div>
 
@@ -1167,14 +1181,14 @@ function loadProject(p){state.code=JSON.parse(JSON.stringify(p.code||DC));state.
 $('newProjBtn').addEventListener('click',async()=>{closeMenu();if(!await pfConfirm('New project?'))return;state.code=JSON.parse(JSON.stringify(DC));state.images=[];state.animations=[];state.tiles=[];state.hits=[];state.nextImageId=1;state.projectId=null;state.projectName='Untitled';$('projNamePill').textContent='Untitled';editor.value=state.code[state.activeTab]||'';saveWorking();runCode();toast('New project created','ok');});
 
 /* ═══════ DOWNLOAD ═══════ */
-$('downloadBtn').addEventListener('click',()=>{try{closeMenu();const html=buildFullHTML(false);const blob=new Blob(['\ufeff',html],{type:'text/html;charset=utf-8'});const name=(state.projectName||'pixelforge').replace(/[^\w\-]+/g,'_')+'.html';const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},1000);toast('✅ Downloaded: '+name,'ok');}catch(err){console.error(err);toast('Download failed','error');}});
+$('downloadBtn').addEventListener('click',()=>{try{closeMenu();const html=buildFullHTML(false);const blob=new Blob(['\ufeff',html],{type:'text/html;charset=utf-8'});if(window.__pfCommitName)window.__pfCommitName();const name=(state.projectName||'pixelforge').replace(/[\\/:*?"<>|\s]+/g,'_')+'.html';const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},1000);toast('✅ Downloaded: '+name,'ok');}catch(err){console.error(err);toast('Download failed','error');}});
 
 /* ═══════ RUNTIME ═══════ */
 function replaceImgRefs(code){return code.replace(/\{\{\s*img(\d+)\s*\}\}/gi,(m,n)=>{const img=state.images.find(i=>i.id===parseInt(n,10));return img?img.dataURL:m;});}
 function replaceAssetRefs(code,kind){const re=new RegExp('\\{\\{\\s*'+kind+':([a-zA-Z0-9_\\-]+)\\s*\\}\\}','gi');return code.replace(re,(m,name)=>{const list=kind==='anim'?state.animations:kind==='tile'?state.tiles:state.hits;const it=list.find(a=>a.name===name);if(!it)return m;return `<div class="pf-${kind}" data-name="${name}"></div>`;});}
 function replaceAll(code){code=replaceImgRefs(code);code=replaceAssetRefs(code,'anim');code=replaceAssetRefs(code,'tile');code=replaceAssetRefs(code,'hit');return code;}
 function buildRuntime(){const bundle={anim:{},tile:{},hit:{}};const add=(kind,list)=>list.forEach(a=>{bundle[kind][a.name]={sheet:a.sheet,frames:a.frames,cellW:a.cellW,cellH:a.cellH,fps:a.fps};});add('anim',state.animations);add('tile',state.tiles);add('hit',state.hits);if(!Object.keys(bundle.anim).length&&!Object.keys(bundle.tile).length&&!Object.keys(bundle.hit).length)return'';return `var PF_ASSETS=${JSON.stringify(bundle)};['anim','tile','hit'].forEach(function(kind){document.querySelectorAll('.pf-'+kind).forEach(function(el){var cfg=PF_ASSETS[kind][el.dataset.name];if(!cfg)return;var img=new Image();img.onload=function(){var cs=cfg.frames.map(function(f){var c=document.createElement('canvas');c.width=cfg.cellW;c.height=cfg.cellH;var x=c.getContext('2d');x.imageSmoothingEnabled=false;var dx=Math.floor((cfg.cellW-f.w)/2);var dy=Math.floor((cfg.cellH-f.h)/2);x.drawImage(img,f.x,f.y,f.w,f.h,dx,dy,f.w,f.h);return c});el.innerHTML='';var main=document.createElement('canvas');main.width=cfg.cellW;main.height=cfg.cellH;main.style.imageRendering='pixelated';main.style.display='inline-block';el.appendChild(main);var x2=main.getContext('2d');x2.imageSmoothingEnabled=false;var i=0;var step=function(){x2.clearRect(0,0,main.width,main.height);x2.drawImage(cs[i],0,0);i=(i+1)%cs.length};step();if(kind!=='tile')setInterval(step,1000/cfg.fps)};img.src=cfg.sheet})});`;}
-function buildFullHTML(inspectorMode){const html=replaceAll(state.code.html||'');const css=replaceAll(state.code.css||'');const js=replaceAll(state.code.js||'');const rt=buildRuntime();const inspScript=inspectorMode?('<script>'+getInspectorScript()+'<\/script>'):'';return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${state.projectName||'PixelForge'}</title><style>${css}</style></head><body>${html}<script>(function(){try{${rt}\n${js}}catch(e){document.body.insertAdjacentHTML('beforeend','<pre style="color:#e74c3c;background:#fdd;padding:12px;border-radius:8px;font-size:12px;margin:10px;white-space:pre-wrap">'+e.message+'</pre>')}})();<\/script>${inspScript}</body></html>`;}
+function buildFullHTML(inspectorMode){const html=replaceAll(state.code.html||'');const css=replaceAll(state.code.css||'');const js=replaceAll(state.code.js||'');const rt=buildRuntime();const inspScript=inspectorMode?('<script>'+getInspectorScript()+'<\/script>'):'';return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(state.projectName||'PixelForge')}</title><style>${css}</style></head><body>${html}<script>(function(){try{${rt}\n${js}}catch(e){document.body.insertAdjacentHTML('beforeend','<pre style="color:#e74c3c;background:#fdd;padding:12px;border-radius:8px;font-size:12px;margin:10px;white-space:pre-wrap">'+e.message+'</pre>')}})();<\/script>${inspScript}</body></html>`;}
 function runCode(){$('pvFrame').srcdoc=buildFullHTML(false);applyZoom(state.zoom);}
 $('runBtn').addEventListener('click',runCode);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runCode();}});
@@ -1416,6 +1430,9 @@ function edNav(dir){
   const m=EDT.res.matches[EDT.idx];
   edReveal(m);
   edUpdCount();edRenderHL();
+  {const c=HLin.querySelector('mark.cur');
+   if(c){const ed=$('mainEditor'),ph=$('edPanel').classList.contains('open')?$('edPanel').offsetHeight:0,vh=Math.max(40,ed.clientHeight-ph);
+     ed.scrollTop=Math.max(0,c.offsetTop-(ph+vh/2)+10);ed.scrollLeft=0;edSyncHL();}}
   const lc=edLineCol($('mainEditor').value,m.index);
   edMsg((EDT.idx+1)+' / '+n+' · سطر '+lc.line+' · عمود '+lc.col+(EDT.res.partial?' · تطابق جزئي':''));
 }
@@ -1584,6 +1601,76 @@ $('promptBtn').addEventListener('click',async()=>{
   const ok=await pfCopy(PF_CLAUDE_PROMPT);
   if(ok)toast('✓ تم نسخ البرومبت — الصقه في Claude','ok');
 });
+
+/* ═══ تكبير/تصغير المحرر بالإصبعين + اسم الملف ═══ */
+(function(){
+  const BASE=13,MIN=4,MAX=32,KEY='pf-ed-fs';
+  let fs=BASE,tmr;
+  try{const v=parseFloat(localStorage.getItem(KEY));if(v>=MIN&&v<=MAX)fs=v;}catch(e){}
+  const area=$('edArea'),ed=$('mainEditor');
+  function paint(){
+    area.style.setProperty('--ed-fs',fs+'px');
+    $('fsVal').textContent=Math.round(fs/BASE*100)+'%';
+    const w=ed.clientWidth;
+    if(w){
+      const pr=16+Math.max(0,w*(1-fs/BASE));
+      area.style.setProperty('--ed-pr',pr.toFixed(1)+'px');
+      HLin.style.width=w+'px';
+    }
+  }
+  function setFs(n,cx,cy){
+    n=Math.max(MIN,Math.min(MAX,n));
+    if(n===fs)return;
+    if(cx==null){cx=ed.clientWidth/2;cy=ed.clientHeight/2;}
+    const T=ed.scrollTop,frac=(T+cy)/Math.max(1,ed.scrollHeight);
+    fs=n;paint();
+    ed.scrollLeft=0;
+    ed.scrollTop=Math.max(0,frac*ed.scrollHeight-cy);
+    edRenderHL();edSyncHL();
+    clearTimeout(tmr);tmr=setTimeout(()=>{try{localStorage.setItem(KEY,String(fs));}catch(e){}},300);
+  }
+  paint();
+  if(window.ResizeObserver)new ResizeObserver(()=>{paint();edRenderHL();}).observe(ed);
+  window.addEventListener('resize',paint);
+  let pz=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  ed.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){pz={d:dist(e.touches),fs:fs};e.preventDefault();}else pz=null;
+  },{passive:false});
+  ed.addEventListener('touchmove',e=>{
+    if(pz&&e.touches.length===2){
+      e.preventDefault();
+      const r=ed.getBoundingClientRect(),t=e.touches;
+      setFs(pz.fs*dist(t)/pz.d,(t[0].clientX+t[1].clientX)/2-r.left,(t[0].clientY+t[1].clientY)/2-r.top);
+    }
+  },{passive:false});
+  ed.addEventListener('touchend',e=>{if(e.touches.length<2)pz=null;});
+  ed.addEventListener('touchcancel',()=>{pz=null;});
+  ed.addEventListener('wheel',e=>{
+    if(!e.ctrlKey)return;
+    e.preventDefault();
+    const r=ed.getBoundingClientRect();
+    setFs(fs*(e.deltaY<0?1.1:0.9),e.clientX-r.left,e.clientY-r.top);
+  },{passive:false});
+  $('fsMinus').addEventListener('click',()=>setFs(fs*0.85));
+  $('fsPlus').addEventListener('click',()=>setFs(fs*1.18));
+  $('fsVal').addEventListener('click',()=>setFs(BASE));
+
+  /* اسم الملف */
+  const inp=$('fileNameInp'),pill=$('projNamePill');
+  inp.value=state.projectName||'Untitled';
+  function commit(){
+    let v=inp.value.replace(/\.html?$/i,'').replace(/[\\\/:*?"<>|]+/g,'_').trim();
+    if(!v)v='Untitled';
+    inp.value=v;state.projectName=v;pill.textContent=v;saveWorking();
+  }
+  window.__pfCommitName=commit;
+  inp.addEventListener('change',commit);
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();}});
+  new MutationObserver(()=>{if(document.activeElement!==inp)inp.value=pill.textContent;})
+    .observe(pill,{childList:true,characterData:true,subtree:true});
+})();
 
 /* ═══════ MISC ═══════ */
 $('zoomBtn').addEventListener('click',e=>{e.stopPropagation();$('zoomP').classList.toggle('open');});
