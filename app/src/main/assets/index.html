@@ -378,6 +378,8 @@ body.live .ws{position:fixed;inset:54px 0 0 0;z-index:50}
 .ef-ext{font-family:var(--mono);font-size:11px;font-weight:800;color:rgba(255,242,186,.6);flex-shrink:0}
 .ef-zoom{display:flex;gap:3px;flex-shrink:0;margin-left:4px}
 .ef-zoom button{min-width:30px;height:24px;padding:0 7px;border-radius:6px;background:rgba(255,242,186,.1);border:1px solid rgba(255,242,186,.2);color:var(--butter);font-family:var(--mono);font-size:11px;font-weight:800}
+.ef-dl{width:32px;height:24px;flex-shrink:0;border-radius:6px;background:var(--green);color:#fff;font-size:13px;font-weight:900;border:1px solid rgba(255,255,255,.25)}
+.ef-dl:active{background:#27b862}
 .ef-zoom button:active{background:var(--butter);color:var(--midnight)}
 .ed-count{font-family:var(--mono);font-size:11px;font-weight:800;color:var(--butter);min-width:54px;text-align:center}
 </style>
@@ -518,7 +520,8 @@ window.dispatchEvent(new Event('fb-ready'));
       <span class="ef-ico">📄</span>
       <input id="fileNameInp" class="ef-name" type="text" dir="auto" maxlength="60" placeholder="اسم الملف" autocomplete="off" autocapitalize="off" spellcheck="false" title="اضغط لتغيير اسم الملف قبل التحميل">
       <span class="ef-ext">.html</span>
-      <div class="ef-zoom"><button id="fsMinus" title="تصغير النص">A−</button><button id="fsVal" title="إعادة الحجم الافتراضي">100%</button><button id="fsPlus" title="تكبير النص">A+</button></div>
+      <div class="ef-zoom"><button id="fsMinus" title="تصغير النص">A−</button><button id="fsVal" title="إعادة الحجم الافتراضي">100%</button><button id="fsPlus" title="تكبير النص">A+</button><button id="fsReset" title="إعادة حجم الكود إلى الطبيعي">↺</button></div>
+      <button id="quickDl" class="ef-dl" title="تنزيل سريع">⬇</button>
     </div>
   </div>
   <div class="h-res" id="hRes"></div>
@@ -1655,6 +1658,8 @@ $('promptBtn').addEventListener('click',async()=>{
   $('fsMinus').addEventListener('click',()=>setFs(fs*0.85));
   $('fsPlus').addEventListener('click',()=>setFs(fs*1.18));
   $('fsVal').addEventListener('click',()=>setFs(BASE));
+  $('fsReset').addEventListener('click',()=>{setFs(BASE);ed.scrollLeft=0;toast('الحجم الطبيعي','ok');});
+  $('quickDl').addEventListener('click',()=>$('downloadBtn').click());
 
   /* اسم الملف */
   const inp=$('fileNameInp'),pill=$('projNamePill');
