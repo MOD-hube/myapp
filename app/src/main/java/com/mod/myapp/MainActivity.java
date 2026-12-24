@@ -1,4 +1,4 @@
-package com.myapps.littlefrontierlpcty;
+package com.mod.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -29,7 +29,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.parseColor("#5d0d18"));
         getWindow().setNavigationBarColor(Color.parseColor("#5d0d18"));
 
@@ -43,7 +42,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -135,6 +134,11 @@ public class MainActivity extends Activity {
             web.goBack();
             return;
         }
-        super.onBackPressed();
+        if (System.currentTimeMillis() - lastBack < 2000) {
+            super.onBackPressed();
+        } else {
+            lastBack = System.currentTimeMillis();
+            Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show();
+        }
     }
 }
