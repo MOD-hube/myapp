@@ -345,6 +345,8 @@ body.live .ws{position:fixed;inset:54px 0 0 0;z-index:50}
 .ed-go{padding:7px 16px;border-radius:7px;font-size:12px;font-weight:800;background:var(--green);color:#fff}
 .ed-go.red{background:var(--red)}
 .ed-area.open.big{height:75vh}
+body.pv-off .ws,body.pv-off .h-res{display:none!important}
+body.pv-off .ed-area.open.big{flex:1 1 0;min-height:0;height:auto!important}
 #edBigBtn svg{transition:transform .2s}
 .ed-area.big #edBigBtn svg{transform:rotate(180deg)}
 .ed-btn.on{background:var(--butter);color:var(--midnight)}
@@ -426,6 +428,7 @@ window.dispatchEvent(new Event('fb-ready'));
         <div class="ms"></div>
         <button class="mi" id="resourcesBtn"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg><span>Resources</span></button>
         <button class="mi" id="saveBtn"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg><span>Save Project</span></button>
+        <button class="mi" id="importBtn"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>استيراد من التخزين</span></button>
         <button class="mi" id="savedBtn"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Saved Projects</span></button>
         <button class="mi" id="downloadBtn"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Download Project</span></button>
         <button class="mi" id="newProjBtn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg><span>New Project</span></button>
@@ -822,12 +825,12 @@ renderZoomPresets();
 
 /* ═══════ STORAGE ═══════ */
 function userKey(){return window.__currentUser?'u_'+window.__currentUser.uid:'guest';}
-function saveWorking(){try{localStorage.setItem('pf-w-v14_'+userKey(),JSON.stringify({code:state.code,images:state.images,animations:state.animations,tiles:state.tiles,hits:state.hits,library:state.library,nextImageId:state.nextImageId,projectName:state.projectName,projectId:state.projectId}));}catch(e){}}
+function saveWorking(){try{localStorage.setItem('pf-w-v14_'+userKey(),JSON.stringify({code:state.code,images:state.images,animations:state.animations,tiles:state.tiles,hits:state.hits,library:state.library,nextImageId:state.nextImageId,projectName:state.projectName,projectId:state.projectId}));return true;}catch(e){return false;}}
 function loadWorking(){try{const d=JSON.parse(localStorage.getItem('pf-w-v14_'+userKey())||'null');if(!d)return;state.code=d.code||DC;state.images=d.images||[];state.animations=d.animations||[];state.tiles=d.tiles||[];state.hits=d.hits||[];state.library=d.library||{folders:[]};state.nextImageId=d.nextImageId||1;state.projectName=d.projectName||'Untitled';state.projectId=d.projectId||null;}catch(e){}}
 function getProjects(){try{return JSON.parse(localStorage.getItem('pf-proj-v14_'+userKey())||'[]');}catch(e){return[];}}
 function setProjects(a){try{localStorage.setItem('pf-proj-v14_'+userKey(),JSON.stringify(a));}catch(e){toast('Storage full','error');}}
 loadWorking();if(!state.code.html)state.code=JSON.parse(JSON.stringify(DC));
-let saveT;function saveCode(){clearTimeout(saveT);saveT=setTimeout(()=>{saveWorking();histPush();},400);}
+let saveT;function saveCode(){clearTimeout(saveT);const big=(state.code[state.activeTab]||'').length>200000;saveT=setTimeout(()=>{saveWorking();histPush();},big?1500:400);}
 
 /* ═══════ EDITOR ═══════ */
 const editor=$('mainEditor');
@@ -851,6 +854,44 @@ $('fromFilesBtn').addEventListener('click',()=>{closeMenu();pickImageFile();});
    📤 رفع الصور — يدعم GIF / WebP / PNG / JPG
    الصور المتحركة تُستخرج كل إطاراتها تلقائياً
    ═══════════════════════════════════════════════════════════════ */
+/* 📥 استيراد الملفات من التخزين. بدون accept حتى يعرض أندرويد كل مديري الملفات */
+function pickStorageFiles(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.multiple=true;inp.style.display='none';
+  inp.onchange=async()=>{await importFiles([...inp.files]);inp.remove();};
+  document.body.appendChild(inp);
+  inp.click();
+}
+async function importFiles(files){
+  const rank=f=>/\.(html?|xhtml)$/i.test(f.name)?0:1;
+  files.sort((a,b)=>rank(a)-rank(b));
+  if(files.filter(f=>!rank(f)).length>1){toast('اختر ملف HTML واحداً فقط','error');return;}
+  const texts=[];
+  for(const f of files){
+    if(f.type.startsWith('image/')&&!/\.svg$/i.test(f.name)){handleImageFile(f);continue;}
+    let t;try{t=await f.text();}catch(e){toast('تعذرت قراءة '+f.name,'error');continue;}
+    if(t.slice(0,4000).includes('\u0000')){toast('ملف غير نصي: '+f.name,'error');continue;}
+    const ext=f.name.split('.').pop().toLowerCase();
+    const tab=!rank(f)?'html':ext==='css'?'css':/^(js|mjs)$/.test(ext)?'js':state.activeTab;
+    texts.push({f,t,tab});
+  }
+  if(!texts.length)return;
+  const hasHtml=texts.some(x=>!rank(x.f));
+  const busy=(hasHtml?['html','css','js']:texts.map(x=>x.tab)).some(k=>state.code[k]&&state.code[k]!==DC[k]);
+  if(busy&&!await pfConfirm('سيتم استبدال الكود الحالي بالملف المستورد. متابعة؟'))return;
+  if(hasHtml){
+    state.code={html:'',css:'',js:''};state.projectId=null;
+    state.projectName=texts[0].f.name.replace(/\.[^.]+$/,'');
+    $('projNamePill').textContent=$('fileNameInp').value=state.projectName;
+  }
+  const filled={};
+  texts.forEach(x=>{state.code[x.tab]=(filled[x.tab]?state.code[x.tab]+'\n':'')+x.t;filled[x.tab]=1;});
+  openEditor(texts[0].tab);
+  const saved=saveWorking();histPush();runCode();
+  toast(saved?'تم الاستيراد':'تم الاستيراد، لكن الملف كبير ولن يُحفظ تلقائياً',saved?'ok':'error');
+}
+$('importBtn').addEventListener('click',()=>{closeMenu();pickStorageFiles();});
+
 function pickImageFile(){
   const inp = document.createElement('input');
   inp.type = 'file';
@@ -1184,15 +1225,63 @@ function loadProject(p){state.code=JSON.parse(JSON.stringify(p.code||DC));state.
 $('newProjBtn').addEventListener('click',async()=>{closeMenu();if(!await pfConfirm('New project?'))return;state.code=JSON.parse(JSON.stringify(DC));state.images=[];state.animations=[];state.tiles=[];state.hits=[];state.nextImageId=1;state.projectId=null;state.projectName='Untitled';$('projNamePill').textContent='Untitled';editor.value=state.code[state.activeTab]||'';saveWorking();runCode();toast('New project created','ok');});
 
 /* ═══════ DOWNLOAD ═══════ */
-$('downloadBtn').addEventListener('click',()=>{try{closeMenu();const html=buildFullHTML(false);const blob=new Blob(['\ufeff',html],{type:'text/html;charset=utf-8'});if(window.__pfCommitName)window.__pfCommitName();const name=(state.projectName||'pixelforge').replace(/[\\/:*?"<>|\s]+/g,'_')+'.html';const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},1000);toast('✅ Downloaded: '+name,'ok');}catch(err){console.error(err);toast('Download failed','error');}});
+/* 💾 حفظ حقيقي في التخزين.
+   داخل تطبيق WebView يلزم هذا الجسر في كود الأندرويد (Java):
+   web.addJavascriptInterface(new Object(){
+     @android.webkit.JavascriptInterface public boolean saveFile(String name,String b64){
+       try{ android.content.ContentValues v=new android.content.ContentValues();
+         v.put("_display_name",name); v.put("mime_type","text/html"); v.put("relative_path","Download");
+         android.net.Uri u=getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);
+         try(java.io.OutputStream o=getContentResolver().openOutputStream(u)){o.write(android.util.Base64.decode(b64,0));}
+         return true; }catch(Exception e){return false;}   // Android 10+
+     }
+   },"AndroidSaver");
+*/
+async function saveToStorage(name,blob){
+  if(window.AndroidSaver&&window.AndroidSaver.saveFile){
+    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob);});
+    if(window.AndroidSaver.saveFile(name,b64)===false)throw new Error('bridge');
+    return 'تم الحفظ في التنزيلات: '+name;
+  }
+  if(window.showSaveFilePicker){
+    try{const h=await window.showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(blob);await w.close();return 'تم الحفظ: '+h.name;}
+    catch(e){if(e.name==='AbortError')return null;}
+  }
+  if(!/; wv\)/.test(navigator.userAgent)){
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();
+    setTimeout(()=>{a.remove();URL.revokeObjectURL(url);},60000);
+    return 'بدأ التنزيل: '+name;
+  }
+  const file=new File([blob],name,{type:'text/html'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return 'أُرسل الملف';}catch(e){if(e.name==='AbortError')return null;}
+  }
+  throw new Error('unsupported');
+}
+$('downloadBtn').addEventListener('click',async()=>{
+  closeMenu();let html='';
+  try{
+    if(window.__pfCommitName)window.__pfCommitName();
+    html=buildFullHTML(false);
+    const name=(state.projectName||'pixelforge').replace(/[\\/:*?"<>|\s]+/g,'_')+'.html';
+    const msg=await saveToStorage(name,new Blob(['\ufeff',html],{type:'text/html;charset=utf-8'}));
+    if(msg)toast(msg,'ok');
+  }catch(err){
+    console.error(err);toast('تعذر الحفظ في التخزين','error');
+    if(await pfConfirm('هذا التطبيق لا يسمح بحفظ الملفات. هل تنسخ الكود بدلاً من ذلك؟'))pfCopy(html);
+  }
+});
 
 /* ═══════ RUNTIME ═══════ */
 function replaceImgRefs(code){return code.replace(/\{\{\s*img(\d+)\s*\}\}/gi,(m,n)=>{const img=state.images.find(i=>i.id===parseInt(n,10));return img?img.dataURL:m;});}
 function replaceAssetRefs(code,kind){const re=new RegExp('\\{\\{\\s*'+kind+':([a-zA-Z0-9_\\-]+)\\s*\\}\\}','gi');return code.replace(re,(m,name)=>{const list=kind==='anim'?state.animations:kind==='tile'?state.tiles:state.hits;const it=list.find(a=>a.name===name);if(!it)return m;return `<div class="pf-${kind}" data-name="${name}"></div>`;});}
 function replaceAll(code){code=replaceImgRefs(code);code=replaceAssetRefs(code,'anim');code=replaceAssetRefs(code,'tile');code=replaceAssetRefs(code,'hit');return code;}
 function buildRuntime(){const bundle={anim:{},tile:{},hit:{}};const add=(kind,list)=>list.forEach(a=>{bundle[kind][a.name]={sheet:a.sheet,frames:a.frames,cellW:a.cellW,cellH:a.cellH,fps:a.fps};});add('anim',state.animations);add('tile',state.tiles);add('hit',state.hits);if(!Object.keys(bundle.anim).length&&!Object.keys(bundle.tile).length&&!Object.keys(bundle.hit).length)return'';return `var PF_ASSETS=${JSON.stringify(bundle)};['anim','tile','hit'].forEach(function(kind){document.querySelectorAll('.pf-'+kind).forEach(function(el){var cfg=PF_ASSETS[kind][el.dataset.name];if(!cfg)return;var img=new Image();img.onload=function(){var cs=cfg.frames.map(function(f){var c=document.createElement('canvas');c.width=cfg.cellW;c.height=cfg.cellH;var x=c.getContext('2d');x.imageSmoothingEnabled=false;var dx=Math.floor((cfg.cellW-f.w)/2);var dy=Math.floor((cfg.cellH-f.h)/2);x.drawImage(img,f.x,f.y,f.w,f.h,dx,dy,f.w,f.h);return c});el.innerHTML='';var main=document.createElement('canvas');main.width=cfg.cellW;main.height=cfg.cellH;main.style.imageRendering='pixelated';main.style.display='inline-block';el.appendChild(main);var x2=main.getContext('2d');x2.imageSmoothingEnabled=false;var i=0;var step=function(){x2.clearRect(0,0,main.width,main.height);x2.drawImage(cs[i],0,0);i=(i+1)%cs.length};step();if(kind!=='tile')setInterval(step,1000/cfg.fps)};img.src=cfg.sheet})});`;}
-function buildFullHTML(inspectorMode){const html=replaceAll(state.code.html||'');const css=replaceAll(state.code.css||'');const js=replaceAll(state.code.js||'');const rt=buildRuntime();const inspScript=inspectorMode?('<script>'+getInspectorScript()+'<\/script>'):'';return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(state.projectName||'PixelForge')}</title><style>${css}</style></head><body>${html}<script>(function(){try{${rt}\n${js}}catch(e){document.body.insertAdjacentHTML('beforeend','<pre style="color:#e74c3c;background:#fdd;padding:12px;border-radius:8px;font-size:12px;margin:10px;white-space:pre-wrap">'+e.message+'</pre>')}})();<\/script>${inspScript}</body></html>`;}
-function runCode(){$('pvFrame').srcdoc=buildFullHTML(false);applyZoom(state.zoom);}
+function buildFullHTML(inspectorMode){const html=replaceAll(state.code.html||'');const css=replaceAll(state.code.css||'');const js=replaceAll(state.code.js||'');const rt=buildRuntime();const inspScript=inspectorMode?('<script>'+getInspectorScript()+'<\/script>'):'';if(!css&&!js&&/^\s*(<!--[\s\S]*?-->\s*)*<(!doctype|html)\b/i.test(html)&&!/pf-(anim|tile|hit)/.test(html))return html+inspScript;return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(state.projectName||'PixelForge')}</title><style>${css}</style></head><body>${html}<script>(function(){try{${rt}\n${js}}catch(e){document.body.insertAdjacentHTML('beforeend','<pre style="color:#e74c3c;background:#fdd;padding:12px;border-radius:8px;font-size:12px;margin:10px;white-space:pre-wrap">'+e.message+'</pre>')}})();<\/script>${inspScript}</body></html>`;}
+function pvOff(){const c=$('edArea').classList;return c.contains('open')&&c.contains('big')&&!state.liveOnly&&!state.previewFullscreen;}
+function pvSync(){const off=pvOff();if(off===document.body.classList.contains('pv-off'))return;document.body.classList.toggle('pv-off',off);if(off)$('pvFrame').srcdoc='';else runCode();}
+new MutationObserver(pvSync).observe($('edArea'),{attributes:true,attributeFilter:['class']});
+function runCode(){if(pvOff())return;$('pvFrame').srcdoc=buildFullHTML(false);applyZoom(state.zoom);}
 $('runBtn').addEventListener('click',runCode);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runCode();}});
 $('fullscreenBtn').addEventListener('click',()=>{state.previewFullscreen=true;document.body.classList.add('preview-fullscreen');runCode();});
