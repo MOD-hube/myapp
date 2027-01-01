@@ -2,10 +2,10 @@ plugins {
     id 'com.android.application'
 }
 android {
-    namespace 'com.myapps.littlefrontierwspsf'
+    namespace 'com.myapps.littlefrontierp8yfn'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.myapps.littlefrontierwspsf'
+        applicationId 'com.myapps.littlefrontierp8yfn'
         minSdk 21
         targetSdk 34
         versionCode 1
